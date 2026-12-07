@@ -29,7 +29,7 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             version("shadow", "9.6.1")
-            version("aonyx", "0.8.9")
+            version("aonyx", "0.8.10")
             version("pvp", "2026.09.12-26.2")
             version("cloudnet", "4.0.0-RC18-SNAPSHOT")
             version("slf4j", "2.0.20")
