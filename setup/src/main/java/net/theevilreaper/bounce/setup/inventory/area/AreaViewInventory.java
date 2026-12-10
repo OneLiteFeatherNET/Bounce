@@ -27,7 +27,7 @@ import static net.theevilreaper.bounce.setup.util.SetupItems.DECORATION;
 public final class AreaViewInventory extends PersonalInventoryBuilder {
 
     private static final Component TITLE = Component.text("Setup area");
-    private static final int[] SLOTS = new int[]{11, 12, 13, 14, 15, 16};
+    private static final int[] SLOTS = {11, 12, 13, 14, 15, 16};
 
     private final GameMapBuilder gameMapBuilder;
 
