@@ -41,6 +41,51 @@ class BouncePlayerPowerUpTest {
     }
 
     @Test
+    void testExperienceBarShowsTheRemainingTime(@NotNull Env env) {
+        BouncePlayer player = createPlayer(env);
+        player.activatePowerUp(PowerUpType.SUPER_JUMP);
+        assertEquals(10, player.getLevel());
+        assertEquals(1f, player.getExp());
+
+        tick(env, PowerUpType.SUPER_JUMP.getDurationTicks() / 2);
+        assertEquals(5, player.getLevel(), 1);
+        assertEquals(0.5f, player.getExp(), 0.03f);
+
+        tick(env, PowerUpType.SUPER_JUMP.getDurationTicks() / 2);
+        assertEquals(0, player.getLevel(), "The timer must disappear with the power-up");
+        assertEquals(0f, player.getExp());
+    }
+
+    @Test
+    void testExperienceBarShowsThePowerUpWhichExpiresNext(@NotNull Env env) {
+        BouncePlayer player = createPlayer(env);
+        player.activatePowerUp(PowerUpType.DOUBLE_POINTS);
+        player.activatePowerUp(PowerUpType.SHIELD);
+        assertEquals(PowerUpType.SHIELD.getDurationSeconds(), player.getLevel());
+
+        tick(env, PowerUpType.SHIELD.getDurationTicks());
+        int remaining = PowerUpType.DOUBLE_POINTS.getDurationSeconds() - PowerUpType.SHIELD.getDurationSeconds();
+        assertEquals(remaining, player.getLevel(), "The remaining power-up must be shown once the first one expired");
+    }
+
+    @Test
+    void testEndingTheRoundClearsTheExperienceBar(@NotNull Env env) {
+        BouncePlayer player = createPlayer(env);
+        player.activatePowerUp(PowerUpType.SHIELD);
+
+        player.endRound();
+
+        assertEquals(0, player.getLevel());
+        assertEquals(0f, player.getExp());
+    }
+
+    private static void tick(Env env, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            env.tick();
+        }
+    }
+
+    @Test
     void testDoublePointsDoublesAwardedPoints(@NotNull Env env) {
         BouncePlayer player = createPlayer(env);
         player.addPoints(10);
