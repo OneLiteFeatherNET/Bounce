@@ -34,7 +34,7 @@ class GameMessagesIntegrationTest {
         Component message = GameMessages.getPowerUpComponent(PowerUpType.SUPER_JUMP);
 
         assertEquals("Bounce » You picked up Super Jump for 10 seconds!", plain(message, Locale.US));
-        assertEquals("Bounce » Supersprung eingesammelt! Hält 10 Sekunden.", plain(message, Locale.GERMANY));
+        assertEquals("Bounce » Supersprung eingesammelt! Dauer: 10 Sekunden.", plain(message, Locale.GERMANY));
     }
 
     @ParameterizedTest
