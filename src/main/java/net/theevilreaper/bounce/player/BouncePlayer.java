@@ -45,6 +45,9 @@ public final class BouncePlayer extends PermissionAwarePlayer {
     static final int DAMAGER_EXPIRY_TICKS = 5 * ServerProperties.SERVER_TICKS_PER_SECOND.get();
     private static final double HITBOX_HALF_WIDTH = 0.3;
 
+    // The experience bar is only refreshed four times per second, which still looks smooth
+    private static final int TIMER_REFRESH_TICKS = ServerProperties.SERVER_TICKS_PER_SECOND.get() / 4;
+
     private boolean jumping;
     private @Nullable GameMap map;
     private @Nullable PushData pushData;
@@ -94,7 +97,10 @@ public final class BouncePlayer extends PermissionAwarePlayer {
         super.tick(time);
         if (!this.activePowerUps.isEmpty()) {
             long aliveTicks = getAliveTicks();
-            this.activePowerUps.values().removeIf(expiry -> expiry <= aliveTicks);
+            boolean expired = this.activePowerUps.values().removeIf(expiry -> expiry <= aliveTicks);
+            if (expired || aliveTicks % TIMER_REFRESH_TICKS == 0) {
+                updatePowerUpTimer();
+            }
         }
         if (this.gravityFlipExpiry != 0 && getAliveTicks() >= this.gravityFlipExpiry) {
             resetGravity();
@@ -216,6 +222,31 @@ public final class BouncePlayer extends PermissionAwarePlayer {
         if (type == PowerUpType.SLOW_FALLING) {
             addEffect(new Potion(PotionEffect.SLOW_FALLING, 0, type.getDurationTicks()));
         }
+        updatePowerUpTimer();
+    }
+
+    /**
+     * Shows the remaining time of the active power-up in the experience bar: the level are the remaining seconds
+     * and the bar empties over the duration. With several active power-ups the one which expires next is shown,
+     * without any the bar is empty.
+     */
+    private void updatePowerUpTimer() {
+        Map.Entry<PowerUpType, Long> next = null;
+        for (Map.Entry<PowerUpType, Long> entry : this.activePowerUps.entrySet()) {
+            if (next == null || entry.getValue() < next.getValue()) {
+                next = entry;
+            }
+        }
+
+        if (next == null) {
+            setLevel(0);
+            setExp(0);
+            return;
+        }
+
+        int remainingTicks = (int) (next.getValue() - getAliveTicks());
+        setLevel(Math.ceilDiv(remainingTicks, ServerProperties.SERVER_TICKS_PER_SECOND.get()));
+        setExp((float) remainingTicks / next.getKey().getDurationTicks());
     }
 
     /**
@@ -263,6 +294,7 @@ public final class BouncePlayer extends PermissionAwarePlayer {
         // Applied to every player by a gravity flip pickup, so it is not tracked as an own power-up either
         resetGravity();
         this.activePowerUps.clear();
+        updatePowerUpTimer();
     }
 
     /**
