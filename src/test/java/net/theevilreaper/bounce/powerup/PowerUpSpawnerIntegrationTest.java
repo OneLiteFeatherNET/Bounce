@@ -80,4 +80,52 @@ class PowerUpSpawnerIntegrationTest {
 
         env.destroyInstance(instance, true);
     }
+
+    @Test
+    void testDisappearsAfterItsLifetime(@NotNull Env env) {
+        Instance instance = env.createFlatInstance();
+        PowerUpSpawner spawner = new PowerUpSpawner(createArea(instance), 1.5, 5, 1, new Random(1));
+        spawner.tick(instance, 5);
+        PowerUpEntity entity = spawner.getActive().getFirst();
+
+        for (int i = 0; i < PowerUpSpawner.LIFETIME_TICKS - 5; i++) {
+            env.tick();
+        }
+        assertFalse(entity.isRemoved(), "The power-up must stay until its lifetime is over");
+
+        for (int i = 0; i < 10; i++) {
+            env.tick();
+        }
+        assertTrue(entity.isRemoved(), "The power-up must disappear once its lifetime is over");
+
+        spawner.tick(instance, 10);
+        assertEquals(1, spawner.getActive().size(), "An expired power-up must free its slot for a new one");
+        assertNotSame(entity, spawner.getActive().getFirst());
+
+        env.destroyInstance(instance, true);
+    }
+
+    @Test
+    void testOnlyAFewPowerUpsSpawnAboveDeathBlocks(@NotNull Env env) {
+        Instance instance = env.createFlatInstance();
+        instance.loadChunk(0, 0).join();
+        // Half of the ground are death blocks, so a purely random position would hit them every second time
+        for (int x = 0; x < 10; x++) {
+            instance.setBlock(x, 40, 0, x < 5 ? Block.REDSTONE_BLOCK : Block.GLASS);
+        }
+        Area area = new GroundArea(new Vec(0, 40, 0), new Vec(9, 40, 0), Block.GLASS, new PushData(List.of()));
+        area.calculatePositions(instance);
+        PowerUpSpawner spawner = new PowerUpSpawner(area, 1.5, 5, 1, new Random(1));
+
+        int aboveDeathBlock = 0;
+        for (int i = 0; i < 1000; i++) {
+            spawner.tick(instance, 5);
+            if (spawner.getActive().getFirst().getPosition().blockX() < 5) aboveDeathBlock++;
+            spawner.clear();
+        }
+
+        assertEquals(1000 * PowerUpSpawner.DEATH_BLOCK_CHANCE, aboveDeathBlock, 30);
+
+        env.destroyInstance(instance, true);
+    }
 }
