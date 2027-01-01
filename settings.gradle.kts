@@ -39,7 +39,7 @@ dependencyResolutionManagement {
             version("minestom-extensions", "2.2.0")
             version("guava", "33.8.0-jre")
             version("pica", "0.2.2")
-            version("sentry", "8.69.0")
+            version("sentry", "8.69.1")
 
             library("aonyx.bom", "net.onelitefeather", "aonyx-bom").versionRef("aonyx")
 
