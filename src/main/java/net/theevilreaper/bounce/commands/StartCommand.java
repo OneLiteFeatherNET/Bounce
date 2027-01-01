@@ -1,5 +1,7 @@
 package net.theevilreaper.bounce.commands;
 
+import net.kyori.adventure.permission.PermissionChecker;
+import net.kyori.adventure.util.TriState;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.Command;
 import net.theevilreaper.bounce.common.config.GameConfig;
@@ -17,6 +19,7 @@ import java.util.function.Supplier;
 /**
  * The {@link StartCommand} can be used during the {@link LobbyPhase} to force start the game.
  * In each other phase, it will not have any effect.
+ * Only players holding {@value #PERMISSION} can use it.
  * It checks if the game is paused if the timer is long enough, and if the game has already been force started.
  *
  * @author theEvilReaper
@@ -24,6 +27,8 @@ import java.util.function.Supplier;
  * @since 1.0.0
  **/
 public class StartCommand extends Command {
+
+    static final String PERMISSION = "bounce.command.start";
 
     private final Supplier<Phase> phaseSupplier;
     private final Component unableToStart = Messages.withPrefix(
@@ -38,8 +43,20 @@ public class StartCommand extends Command {
     public StartCommand(Supplier<Phase> phaseSupplier) {
         super("start");
         this.phaseSupplier = phaseSupplier;
-        this.setCondition(Conditions::playerOnly);
+        this.setCondition((sender, commandString) -> Conditions.playerOnly(sender, commandString) && hasStartPermission(sender));
         addSyntax(this::forceStart);
+    }
+
+    /**
+     * Checks whether the given sender is allowed to run this command. A sender without a
+     * {@link PermissionChecker#POINTER} is denied.
+     *
+     * @param sender the sender to check
+     * @return {@code true} if the sender holds {@value #PERMISSION}, {@code false} otherwise
+     */
+    private static boolean hasStartPermission(CommandSender sender) {
+        return sender.getOrDefault(PermissionChecker.POINTER, PermissionChecker.always(TriState.FALSE))
+                .test(PERMISSION);
     }
 
     /**
