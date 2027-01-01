@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @ExtendWith(MicrotusExtension.class)
@@ -53,6 +55,36 @@ class BouncePlayerLavaTest {
     @Test
     void testStandingInsideFlowingLavaTeleportsPlayerToSpawn(@NotNull Env env) {
         assertTeleportedWhenInside(env, Block.LAVA.withProperty("level", "3"));
+    }
+
+    @Test
+    void testLavaAtEveryHitboxCornerIsDetected(@NotNull Env env) {
+        MinecraftServer.getConnectionManager().setPlayerProvider(BouncePlayer::new);
+        AtomicInteger detections = new AtomicInteger();
+        MinecraftServer.getGlobalEventHandler().addListener(PlayerLavaEvent.class, event -> detections.incrementAndGet());
+
+        // 41 is the height of the feet, 40 the block below them
+        for (int lavaY : new int[]{40, 41}) {
+            for (int lavaX : new int[]{-1, 1}) {
+                for (int lavaZ : new int[]{-1, 1}) {
+                    Instance instance = env.createFlatInstance();
+                    instance.setGenerator(unit -> unit.modifier().fillHeight(0, 40, Block.STONE));
+                    // The player stands on the block at 0/0, only one hitbox corner reaches the diagonal lava
+                    Pos position = new Pos(lavaX < 0 ? 0.2 : 0.8, 41, lavaZ < 0 ? 0.2 : 0.8);
+                    BouncePlayer player = (BouncePlayer) env.createPlayer(instance, position);
+                    instance.setBlock(lavaX, lavaY, lavaZ, Block.LAVA);
+                    player.startRound();
+
+                    GameMap map = new GameMap("test", position, position, new PushData(List.of()), List.of(), null, 0, 0, 0, 0);
+                    player.startJumping(map, map.getPushData());
+                    detections.set(0);
+                    env.tick();
+
+                    assertEquals(1, detections.get(), "The lava at " + lavaX + "/" + lavaY + "/" + lavaZ + " must be detected once");
+                    env.destroyInstance(instance, true);
+                }
+            }
+        }
     }
 
     /**
