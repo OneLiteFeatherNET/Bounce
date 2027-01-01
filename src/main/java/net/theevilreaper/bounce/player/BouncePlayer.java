@@ -26,7 +26,6 @@ import net.theevilreaper.bounce.util.GameMessages;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -44,6 +43,7 @@ public final class BouncePlayer extends PermissionAwarePlayer {
     static final long PUSH_COOLDOWN_MS = 200; // 200 ms cooldown
     // A hit only counts for a kill if the player dies within this time
     static final int DAMAGER_EXPIRY_TICKS = 5 * ServerProperties.SERVER_TICKS_PER_SECOND.get();
+    private static final double HITBOX_HALF_WIDTH = 0.3;
 
     private boolean jumping;
     private @Nullable GameMap map;
@@ -111,39 +111,48 @@ public final class BouncePlayer extends PermissionAwarePlayer {
         Instance instance = getInstance();
         if (instance == null) return;
 
-        int feetY = (int) Math.floor(getPosition().y());
+        // The hitbox is narrower than a block, so the blocks between its corners are all it can touch
+        Pos position = getPosition();
+        int minX = (int) Math.floor(position.x() - HITBOX_HALF_WIDTH);
+        int maxX = (int) Math.floor(position.x() + HITBOX_HALF_WIDTH);
+        int minZ = (int) Math.floor(position.z() - HITBOX_HALF_WIDTH);
+        int maxZ = (int) Math.floor(position.z() + HITBOX_HALF_WIDTH);
+        int feetY = (int) Math.floor(position.y());
 
         // Lava is not solid, so a fast falling player can end up inside it instead of above it
-        for (int[] pos : getCheckPositions(feetY)) {
-            if (isLava(instance.getBlock(pos[0], pos[1], pos[2]))) {
-                lastBlockBelow = Block.LAVA;
-                EventDispatcher.call(new PlayerLavaEvent(this));
-                return;
+        for (int z = minZ; z <= maxZ; z++) {
+            for (int x = minX; x <= maxX; x++) {
+                if (isLava(instance.getBlock(x, feetY, z))) {
+                    lastBlockBelow = Block.LAVA;
+                    EventDispatcher.call(new PlayerLavaEvent(this));
+                    return;
+                }
             }
         }
 
-        List<int[]> checkPositions = getCheckPositions(feetY - 1);
         Block foundJumpBlock = null;
 
-        for (int[] pos : checkPositions) {
-            Block block = instance.getBlock(pos[0], pos[1], pos[2]);
+        for (int z = minZ; z <= maxZ; z++) {
+            for (int x = minX; x <= maxX; x++) {
+                Block block = instance.getBlock(x, feetY - 1, z);
 
-            if (block == Block.REDSTONE_BLOCK) {
-                lastBlockBelow = block;
-                EventDispatcher.call(new PlayerDeathBlockEvent(this));
-                return;
-            }
+                if (block == Block.REDSTONE_BLOCK) {
+                    lastBlockBelow = block;
+                    EventDispatcher.call(new PlayerDeathBlockEvent(this));
+                    return;
+                }
 
-            if (isLava(block)) {
-                lastBlockBelow = block;
-                EventDispatcher.call(new PlayerLavaEvent(this));
-                return;
-            }
+                if (isLava(block)) {
+                    lastBlockBelow = block;
+                    EventDispatcher.call(new PlayerLavaEvent(this));
+                    return;
+                }
 
-            // Standing on several pads at once uses the strongest one, independent of the check order
-            if (data.hasBlock(block) && !block.compare(lastBlockBelow)
-                    && (foundJumpBlock == null || data.getPush(block) > data.getPush(foundJumpBlock))) {
-                foundJumpBlock = block;
+                // Standing on several pads at once uses the strongest one, independent of the check order
+                if (data.hasBlock(block) && !block.compare(lastBlockBelow)
+                        && (foundJumpBlock == null || data.getPush(block) > data.getPush(foundJumpBlock))) {
+                    foundJumpBlock = block;
+                }
             }
         }
 
@@ -171,23 +180,6 @@ public final class BouncePlayer extends PermissionAwarePlayer {
     private static boolean isLava(Block block) {
         // compare() ignores the block state, so flowing lava with a level property matches as well
         return block.compare(Block.LAVA);
-    }
-
-    private List<int[]> getCheckPositions(int y) {
-        Pos playerPos = getPosition();
-        double halfWidth = 0.3;
-        int minX = (int) Math.floor(playerPos.x() - halfWidth);
-        int maxX = (int) Math.floor(playerPos.x() + halfWidth);
-        int minZ = (int) Math.floor(playerPos.z() - halfWidth);
-        int maxZ = (int) Math.floor(playerPos.z() + halfWidth);
-
-        // The hitbox is narrower than a block, so its four corners cover every block it can touch
-        return List.of(
-                new int[]{minX, y, minZ},
-                new int[]{maxX, y, minZ},
-                new int[]{minX, y, maxZ},
-                new int[]{maxX, y, maxZ}
-        );
     }
 
     /**
