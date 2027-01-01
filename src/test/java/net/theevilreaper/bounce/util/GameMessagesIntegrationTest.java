@@ -34,7 +34,7 @@ class GameMessagesIntegrationTest {
         Component message = GameMessages.getPowerUpComponent(PowerUpType.SUPER_JUMP);
 
         assertEquals("Bounce » You picked up Super Jump for 10 seconds!", plain(message, Locale.US));
-        assertEquals("Bounce » Du hast Supersprung für 10 Sekunden eingesammelt!", plain(message, Locale.GERMANY));
+        assertEquals("Bounce » Supersprung eingesammelt! Hält 10 Sekunden.", plain(message, Locale.GERMANY));
     }
 
     @ParameterizedTest
@@ -54,7 +54,7 @@ class GameMessagesIntegrationTest {
     void testEveryPlayerReceivesTheMessageInTheirLanguage(@NotNull Env env) {
         Instance instance = env.createFlatInstance();
         assertLobbyTime(env, instance, Locale.US, "Bounce » Starting in... 5");
-        assertLobbyTime(env, instance, Locale.GERMANY, "Bounce » Start in... 5");
+        assertLobbyTime(env, instance, Locale.GERMANY, "Bounce » Spiel startet in... 5");
         env.destroyInstance(instance, true);
     }
 
