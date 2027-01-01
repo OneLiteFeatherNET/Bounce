@@ -1,7 +1,5 @@
 package net.theevilreaper.bounce.player;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
@@ -373,25 +371,7 @@ public final class BouncePlayer extends PermissionAwarePlayer {
      * @param winner true if the player won the round, false otherwise
      */
     public void sendStats(boolean winner) {
-        Component message = GameMessages.STATS_LINE
-                .append(Component.newline())
-                .append(Component.text("Round statistics", NamedTextColor.YELLOW))
-                .append(Component.newline())
-                .append(Component.text("Win: ", NamedTextColor.GRAY)
-                        .append(Component.text(winner ? "✔" : "✘", winner ? NamedTextColor.GREEN : NamedTextColor.RED)))
-                .append(Component.newline())
-                .append(Component.text("Points: ", NamedTextColor.GRAY)
-                        .append(Component.text(points, NamedTextColor.RED)))
-                .append(Component.newline())
-                .append(Component.text("Kills: ", NamedTextColor.GRAY)
-                        .append(Component.text(kills, NamedTextColor.RED)))
-                .append(Component.newline())
-                .append(Component.text("Deaths: ", NamedTextColor.GRAY)
-                        .append(Component.text(deaths, NamedTextColor.RED)))
-                .append(Component.newline())
-                .append(GameMessages.STATS_LINE);
-
-        sendMessage(message);
+        sendMessage(GameMessages.getRoundStats(winner, points, kills, deaths));
     }
 
     /**

@@ -1,9 +1,8 @@
 package net.theevilreaper.bounce.util;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.minimessage.tag.Tag;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.minestom.server.entity.Player;
 import net.theevilreaper.bounce.common.config.GameConfig;
 import net.theevilreaper.bounce.common.util.Messages;
@@ -14,6 +13,13 @@ import java.util.Objects;
 
 public class GameMessages extends Messages {
 
+    private static final String KEY = "bounce.game.";
+
+    public static final Component GAME_ALREADY_STARTED;
+    public static final Component SERVER_FULL;
+    public static final Component GAME_OVER;
+
+    public static final Component TIMER_TOO_LOW;
     public static final Component ALREADY_FORCE_STARTED;
     public static final Component PHASE_NOT_RUNNING;
     public static final Component PHASE_FORCE_STARTED;
@@ -24,92 +30,101 @@ public class GameMessages extends Messages {
 
     public static final Component WON_COMPONENT;
 
-    public static final Component STATS_LINE;
-
-    private static final Component LEAVE_PART;
-    private static final Component JOIN_PART;
-
-    private static final Component PLUS_POINTS;
-    private static final Component MINUS_POINTS;
-    private static final Component POINT_PART;
+    private static final Component STATS_LINE;
 
     static {
-        LEAVE_PART = Component.text("left the game!", NamedTextColor.GRAY);
-        JOIN_PART = Component.text("joined the game!", NamedTextColor.GRAY);
+        NO_PROFILE = translatable("stats.no_profile");
+        INVALID_PLAYER_NAME = translatable("stats.invalid_name");
+        PLAYER_NOT_FOUND = translatable("stats.not_online");
 
-        NO_PROFILE = withPrefix(Component.text("You do not have a profile!", NamedTextColor.RED));
-        INVALID_PLAYER_NAME = withPrefix(Component.text("Invalid player name!", NamedTextColor.RED));
-        PLAYER_NOT_FOUND = withPrefix(Component.text("The provided player is not online!", NamedTextColor.RED));
-        int forceStartTime = GameConfig.FORCE_START_TIME - 1;
-        ALREADY_FORCE_STARTED = withPrefix(Component.text("The game has already been force started!", NamedTextColor.RED));
-        PHASE_NOT_RUNNING = withPrefix(Component.text("Phase not running!", NamedTextColor.RED));
-        PHASE_FORCE_STARTED = withMiniPrefix("<gray>The timer has been set to <color:#09ff00><seconds></color> seconds!",
-                TagResolver.builder().tag("seconds", (argumentQueue, context) -> Tag.preProcessParsed(String.valueOf(forceStartTime))).build());
+        ALREADY_FORCE_STARTED = translatable("start.already_forced");
+        PHASE_NOT_RUNNING = translatable("start.not_running");
+        TIMER_TOO_LOW = translatable("start.too_low");
+        PHASE_FORCE_STARTED = translatable("start.forced", Component.text(GameConfig.FORCE_START_TIME - 1));
 
-        PLUS_POINTS = Component.text("+", NamedTextColor.YELLOW).append(Component.space());
-        MINUS_POINTS = Component.text("-", NamedTextColor.RED).append(Component.space());
-        POINT_PART = Component.space().append(Component.text("Points", NamedTextColor.GRAY));
+        GAME_ALREADY_STARTED = translatable("kick.started");
+        SERVER_FULL = translatable("kick.full");
+        GAME_OVER = translatable("kick.game_over");
 
         STATS_LINE = Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n", NamedTextColor.GRAY);
 
-        WON_COMPONENT = Component.text("won the game", NamedTextColor.GRAY);
+        WON_COMPONENT = translatable("won");
+    }
+
+    /**
+     * Creates a component which gets translated for each player who receives it.
+     *
+     * @param key       the translation key without the {@value #KEY} prefix
+     * @param arguments the arguments of the translation
+     * @return the created component
+     */
+    @Contract(value = "_, _ -> new", pure = true)
+    public static Component translatable(String key, ComponentLike... arguments) {
+        return Component.translatable(KEY + key, arguments);
     }
 
     @Contract
     public static Component getLobbyTime(int time) {
-        return withMiniPrefix("<gold>Starting in... <red>" + time);
+        return translatable("lobby.time", Component.text(time));
     }
 
     @Contract
     public static Component getStopTime(int time) {
-        return  withMiniPrefix("<gold>Stopping in... <red>" + time);
+        return translatable("restart.time", Component.text(time));
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getJoinMessage(Player player) {
-        return withPrefix(player.getDisplayName())
-                .append(Component.space()).append(JOIN_PART);
+        return translatable("join", nameOf(player));
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getLeaveMessage(Player player) {
-        return withPrefix(player.getDisplayName())
-                .append(Component.space()).append(LEAVE_PART);
+        return translatable("leave", nameOf(player));
     }
 
     @Contract(value = "_, _ -> new", pure = true)
     public static Component getCoinComponent(int coins, boolean add) {
-        Component base = add ? PLUS_POINTS : MINUS_POINTS;
-        return base.append(Component.text(coins, NamedTextColor.GOLD)).append(POINT_PART);
+        return translatable(add ? "points.added" : "points.removed", Component.text(coins));
+    }
+
+    @Contract(value = "_, _, _, _ -> new", pure = true)
+    public static Component getRoundStats(boolean winner, int points, int kills, int deaths) {
+        Component win = Component.text(winner ? "✔" : "✘", winner ? NamedTextColor.GREEN : NamedTextColor.RED);
+        return STATS_LINE
+                .append(Component.newline())
+                .append(translatable("stats.round", win, Component.text(points), Component.text(kills), Component.text(deaths)))
+                .append(Component.newline())
+                .append(STATS_LINE);
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getPowerUpComponent(PowerUpType type) {
-        return withPrefix(Component.text("You picked up ", NamedTextColor.GRAY)
-                .append(type.getDisplayName())
-                .append(Component.text(" for " + type.getDurationSeconds() + " seconds!", NamedTextColor.GRAY)));
+        return translatable("power_up.picked_up", type.getDisplayName(), Component.text(type.getDurationSeconds()));
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getBlooperComponent(int seconds) {
-        return withPrefix(Component.text("You inked all other players for " + seconds + " seconds!", NamedTextColor.GRAY));
+        return translatable("power_up.blooper.used", Component.text(seconds));
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getInkedComponent(Player inker) {
-        Component name = Objects.requireNonNullElseGet(inker.getDisplayName(), () -> Component.text(inker.getUsername()));
-        return withPrefix(name.append(Component.text(" blinded you with ink!", NamedTextColor.GRAY)));
+        return translatable("power_up.blooper.hit", nameOf(inker));
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getGravityFlipComponent(int seconds) {
-        return withPrefix(Component.text("You flipped the gravity of all players for " + seconds + " seconds!", NamedTextColor.GRAY));
+        return translatable("power_up.gravity_flip.used", Component.text(seconds));
     }
 
     @Contract(value = "_ -> new", pure = true)
     public static Component getGravityFlippedComponent(Player flipper) {
-        Component name = Objects.requireNonNullElseGet(flipper.getDisplayName(), () -> Component.text(flipper.getUsername()));
-        return withPrefix(name.append(Component.text(" flipped your gravity!", NamedTextColor.GRAY)));
+        return translatable("power_up.gravity_flip.hit", nameOf(flipper));
+    }
+
+    private static Component nameOf(Player player) {
+        return Objects.requireNonNullElseGet(player.getDisplayName(), () -> Component.text(player.getUsername()));
     }
 
     private GameMessages() {
