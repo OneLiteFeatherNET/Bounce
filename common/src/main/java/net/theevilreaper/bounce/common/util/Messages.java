@@ -22,7 +22,7 @@ public abstract class Messages {
 
     public static final Component SEPARATOR;
 
-    private static final Component PREFIX;
+    public static final Component PREFIX;
 
     static {
         SEPARATOR = Component.space()

@@ -16,6 +16,7 @@ dependencies {
     // absence is exactly what LuckPermsSupport detects.
     compileOnly(libs.luckperms.minestom.loader)
 
+    testImplementation(libs.adventure)
     testImplementation(libs.minestom)
     testImplementation(libs.luckperms.api)
     testImplementation(libs.aves)
