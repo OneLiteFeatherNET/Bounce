@@ -167,6 +167,28 @@ class AreaFillerIntegrationTest {
     }
 
     @Test
+    void testReshuffleRerollsExactlyTheGivenPercentage(@NotNull Env env) {
+        Instance instance = env.createFlatInstance();
+        for (int x = 0; x < 100; x++) {
+            instance.setBlock(x, 0, 0, x < 10 ? Block.REDSTONE_BLOCK : Block.GLASS);
+        }
+
+        PushData pushData = new PushData(List.of(PushEntry.pushEntry(Block.DIAMOND_BLOCK, 1, 1.0)));
+        Area area = new GroundArea(new Vec(0, 0, 0), new Vec(99, 0, 0), Block.GLASS, pushData);
+        area.calculatePositions(instance);
+
+        AreaFiller.reshuffle(instance, area, 0.25, List.of());
+
+        long diamondCount = area.positions().stream().filter(pos -> instance.getBlock(pos).compare(Block.DIAMOND_BLOCK)).count();
+        long deathCount = area.positions().stream().filter(pos -> instance.getBlock(pos).compare(Block.REDSTONE_BLOCK)).count();
+
+        assertEquals(25, diamondCount, "Skipped death blocks must not reduce the amount of re-rolled positions");
+        assertEquals(10, deathCount, "Every death block must stay untouched");
+
+        env.destroyInstance(instance, true);
+    }
+
+    @Test
     void testReshuffleSkipsThePositionUnderAPlayer(@NotNull Env env) {
         Instance instance = env.createFlatInstance();
         for (int x = 0; x < 10; x++) {
