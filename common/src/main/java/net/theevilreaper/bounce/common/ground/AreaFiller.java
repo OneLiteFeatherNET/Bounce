@@ -9,9 +9,7 @@ import net.minestom.server.instance.block.Block;
 import net.theevilreaper.bounce.common.push.PushEntry;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -94,21 +92,22 @@ public final class AreaFiller {
             excluded.add(new Vec(Math.floor(playerPosition.x()), Math.floor(playerPosition.y() - 1), Math.floor(playerPosition.z())));
         }
 
-        List<Vec> candidates = new ArrayList<>();
-        for (Vec position : positions) {
+        Vec[] pool = positions.toArray(Vec[]::new);
+        int remaining = (int) Math.round(pool.length * percentage);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<PushEntry> entries = area.data().push();
+
+        // Partial Fisher-Yates shuffle: only draws as many random positions as needed instead of shuffling all of them
+        for (int i = 0; i < pool.length && remaining > 0; i++) {
+            int drawn = random.nextInt(i, pool.length);
+            Vec position = pool[drawn];
+            pool[drawn] = pool[i];
+
             if (excluded.contains(position)) continue;
             if (instance.getBlock(position).compare(Block.REDSTONE_BLOCK)) continue; // static death block, keep it
-            candidates.add(position);
-        }
-        if (candidates.isEmpty()) return;
 
-        Collections.shuffle(candidates, ThreadLocalRandom.current());
-        int amount = Math.min(candidates.size(), (int) Math.round(positions.size() * percentage));
-
-        List<PushEntry> entries = area.data().push();
-        for (int i = 0; i < amount; i++) {
-            Vec position = candidates.get(i);
             instance.setBlock(position, pickWeightedBlock(entries, area.groundBlock(), false));
+            remaining--;
         }
     }
 
