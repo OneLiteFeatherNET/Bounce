@@ -82,6 +82,32 @@ class BouncePlayerJumpTest {
     }
 
     @Test
+    void testPadUnderEveryHitboxCornerPushesThePlayer(@NotNull Env env) {
+        MinecraftServer.getConnectionManager().setPlayerProvider(BouncePlayer::new);
+
+        PushData pushData = new PushData(List.of(PushEntry.pushEntry(Block.DIAMOND_BLOCK, 1, 1.0)));
+        for (int padX : new int[]{-1, 1}) {
+            for (int padZ : new int[]{-1, 1}) {
+                Instance instance = env.createFlatInstance();
+                instance.setGenerator(unit -> unit.modifier().fillHeight(0, 40, Block.STONE));
+                // The player stands on the block at 0/0, only one hitbox corner reaches the diagonal pad
+                Pos position = new Pos(padX < 0 ? 0.2 : 0.8, 41, padZ < 0 ? 0.2 : 0.8);
+                BouncePlayer player = (BouncePlayer) env.createPlayer(instance, position);
+                instance.setBlock(padX, 40, padZ, Block.DIAMOND_BLOCK);
+                player.startRound();
+
+                GameMap map = new GameMap("test", position, position, pushData, List.of(), null, 0, 0, 0, 0);
+                player.startJumping(map, pushData);
+                player.setVelocity(FALLING);
+                env.tick();
+
+                assertEquals(10, player.getVelocity().y(), "The pad at " + padX + "/" + padZ + " must push the player");
+                env.destroyInstance(instance, true);
+            }
+        }
+    }
+
+    @Test
     void testStandingOnTwoPadsUsesTheStrongestPush(@NotNull Env env) {
         MinecraftServer.getConnectionManager().setPlayerProvider(BouncePlayer::new);
 
