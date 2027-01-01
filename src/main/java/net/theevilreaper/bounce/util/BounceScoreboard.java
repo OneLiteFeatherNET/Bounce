@@ -25,10 +25,6 @@ import java.util.UUID;
  */
 public final class BounceScoreboard {
 
-    private static final Component GAME_TITLE = Component.text("Knockouts", NamedTextColor.AQUA)
-            .append(Component.space())
-            .append(Component.text("|", NamedTextColor.GRAY))
-            .append(Component.space());
     private final Sidebar sideBar;
 
     public BounceScoreboard() {
@@ -45,9 +41,7 @@ public final class BounceScoreboard {
         sideBar.setTitle(Component.text("Bounce", NamedTextColor.DARK_AQUA));
 
         sideBar.createLine(new Sidebar.ScoreboardLine("header", Component.space(), 3));
-        Component mapLine = Component.text("Map", NamedTextColor.YELLOW)
-                .append(Component.text(":", NamedTextColor.GRAY));
-        sideBar.createLine(new Sidebar.ScoreboardLine("map_header", mapLine, 2));
+        sideBar.createLine(new Sidebar.ScoreboardLine("map_header", GameMessages.translatable("scoreboard.map"), 2));
         Component mapComponent = Messages.SEPARATOR
                 .append(Component.text(mapName, NamedTextColor.GREEN));
         sideBar.createLine(new Sidebar.ScoreboardLine("map_name", mapComponent, 1));
@@ -63,13 +57,7 @@ public final class BounceScoreboard {
         sideBar.removeLine("map_name");
 
         // Create a new objective for the game scoreboard
-        Component title = Component.text()
-                .append(Component.text("Loading", NamedTextColor.GRAY))
-                .append(Component.text(".", NamedTextColor.RED))
-                .append(Component.text(".", NamedTextColor.GOLD))
-                .append(Component.text(".", NamedTextColor.GREEN))
-                .build();
-        sideBar.setTitle(title);
+        sideBar.setTitle(GameMessages.translatable("scoreboard.loading"));
     }
 
     /**
@@ -141,6 +129,6 @@ public final class BounceScoreboard {
      * @param time the time in seconds to display
      */
     public void updateGameScoreboardDisplayName(int time) {
-        sideBar.setTitle(GAME_TITLE.append(Component.text(Strings.getTimeString(TimeFormat.MM_SS, time))));
+        sideBar.setTitle(GameMessages.translatable("scoreboard.title", Component.text(Strings.getTimeString(TimeFormat.MM_SS, time))));
     }
 }

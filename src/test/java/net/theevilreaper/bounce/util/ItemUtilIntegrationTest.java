@@ -1,7 +1,6 @@
 package net.theevilreaper.bounce.util;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Instance;
@@ -12,13 +11,21 @@ import net.minestom.server.item.enchant.Enchantment;
 import net.minestom.testing.Env;
 import net.minestom.testing.extension.MicrotusExtension;
 import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(MicrotusExtension.class)
 class ItemUtilIntegrationTest {
+
+    @BeforeAll
+    static void registerTranslations() {
+        TestTranslations.register();
+    }
 
     @Test
     void testItemStackSet(@NotNull Env env) {
@@ -42,7 +49,7 @@ class ItemUtilIntegrationTest {
 
         Component customName = itemStack.get(DataComponents.CUSTOM_NAME);
         assertNotNull(customName);
-        String displayName = PlainTextComponentSerializer.plainText().serialize(customName);
+        String displayName = TestTranslations.plain(customName, Locale.US);
 
         assertNotNull(displayName);
         assertTrue(displayName.contains("Recoil-pushing recoil pusher"));

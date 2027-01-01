@@ -69,6 +69,8 @@ tasks {
 
     test {
         jvmArgs("-Dminestom.inside-test=true")
+        // Set by BounceServer at runtime, tests need it to receive translated packets as well
+        jvmArgs("-Dminestom.automatic-component-translation=true")
         useJUnitPlatform()
         testLogging {
             events("passed", "skipped", "failed")

@@ -3,12 +3,9 @@ package net.theevilreaper.bounce.commands;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.Command;
 import net.theevilreaper.bounce.common.config.GameConfig;
-import net.theevilreaper.bounce.common.util.Messages;
 import net.theevilreaper.bounce.timer.LobbyPhase;
 import net.theevilreaper.bounce.util.GameMessages;
 import net.theevilreaper.xerus.api.phase.Phase;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.command.builder.CommandContext;
 import net.minestom.server.command.builder.condition.Conditions;
 
@@ -26,9 +23,6 @@ import java.util.function.Supplier;
 public class StartCommand extends Command {
 
     private final Supplier<Phase> phaseSupplier;
-    private final Component unableToStart = Messages.withPrefix(
-            Component.text("Unable to start the game because the timer is too low!", NamedTextColor.RED)
-    );
 
     /**
      * Creates a new instance of the command with the given {@link Supplier<Phase>}.
@@ -59,7 +53,7 @@ public class StartCommand extends Command {
         }
 
         if (lobbyPhase.getCurrentTicks() < GameConfig.FORCE_START_TIME + 1) {
-            sender.sendMessage(unableToStart);
+            sender.sendMessage(GameMessages.TIMER_TOO_LOW);
             return;
         }
 

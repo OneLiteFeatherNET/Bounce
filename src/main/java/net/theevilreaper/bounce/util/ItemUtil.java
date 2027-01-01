@@ -1,7 +1,5 @@
 package net.theevilreaper.bounce.util;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Player;
 import net.minestom.server.inventory.Inventory;
@@ -23,7 +21,7 @@ public final class ItemUtil {
 
     static {
         FEATHER = ItemStack.builder(Material.FEATHER)
-                .customName(Component.text("Recoil-pushing recoil pusher", NamedTextColor.LIGHT_PURPLE))
+                .customName(GameMessages.translatable("item.feather"))
                 .set(DataComponents.ENCHANTMENTS, new EnchantmentList(Enchantment.KNOCKBACK, 3))
                 .build();
     }
